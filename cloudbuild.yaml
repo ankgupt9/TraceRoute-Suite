@@ -1,0 +1,44 @@
+steps:
+- name: 'gcr.io/kaniko-project/executor:latest'
+  args:
+  - --destination=gcr.io/$PROJECT_ID/traceroute-suite:latest
+  - --cache=true
+  - --cache-ttl=24h
+  - --dockerfile=Dockerfile
+  - --build-arg=PROJECT_ID=$PROJECT_ID
+
+# Deploy the image to Cloud Run
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+  entrypoint: 'gcloud'
+  args:
+  - 'run'
+  - 'deploy'
+  - 'traceroute-suite'
+  - '--image'
+  - 'gcr.io/$PROJECT_ID/traceroute-suite:latest'
+  - '--platform'
+  - 'managed'
+  - '--region'
+  - 'us-central1'
+  - '--allow-unauthenticated'
+  - '--set-env-vars'
+  - 'GOOGLE_CLOUD_PROJECT=$PROJECT_ID'
+  # Mount GCS Bucket via FUSE for database persistence
+  - '--add-volume=name=asset-vault,type=cloud-storage,bucket=traceroute-asset-vault'
+  - '--add-volume-mount=volume=asset-vault,mount-path=/mnt/storage'
+
+# Explicitly ensure the service is public (fixes the 403 Forbidden issue automatically)
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+  entrypoint: 'gcloud'
+  args:
+  - 'run'
+  - 'services'
+  - 'add-iam-policy-binding'
+  - 'traceroute-suite'
+  - '--member=allUsers'
+  - '--role=roles/run.invoker'
+  - '--region=us-central1'
+
+timeout: '1200s'
+options:
+  substitution_option: 'ALLOW_LOOSE'

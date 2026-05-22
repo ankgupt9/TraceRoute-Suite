@@ -1,0 +1,7 @@
+streamlit==1.35.0
+google-cloud-aiplatform==1.53.0
+google-cloud-storage==2.14.0
+playwright==1.47.0
+crawl4ai==0.3.8
+weasyprint==61.2
+fpdf2==2.8.4
